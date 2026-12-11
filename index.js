@@ -12,6 +12,23 @@ app.set("view engine", "ejs");
 app.use(express.static("public"));
 app.use(express.urlencoded({ extended: true }));
 
+let dbConnectionPromise;
+
+app.use(async (req, res, next) => {
+  try {
+    if (!dbConnectionPromise) {
+      dbConnectionPromise = mongoose.connect(process.env.MONGO_URI);
+    }
+
+    await dbConnectionPromise;
+    next();
+  } catch (error) {
+    dbConnectionPromise = null;
+    console.error("Database connection error:", error);
+    res.status(500).send("Database connection failed");
+  }
+});
+
 const todoSchema = new mongoose.Schema({
   title: {
     type: String,
@@ -154,13 +171,4 @@ app.delete("/todo/:id", async (req, res) => {
   }
 });
 
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => {
-    console.log("connected to database");
-
-    app.listen(4000, () =>
-      console.log(`Server is running at http://localhost:4000`),
-    );
-  })
-  .catch((e) => console.error(`${e}: error while connecting to database`));
+export default app;
