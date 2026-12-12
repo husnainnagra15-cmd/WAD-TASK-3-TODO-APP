@@ -17,7 +17,13 @@ let dbConnectionPromise;
 app.use(async (req, res, next) => {
   try {
     if (!dbConnectionPromise) {
-      dbConnectionPromise = mongoose.connect(process.env.MONGO_URI);
+      const mongoUri = process.env.MONGO_URI;
+      if (!mongoUri) {
+        console.error("MONGO_URI environment variable is not configured");
+        return res.status(500).send("Database configuration missing");
+      }
+
+      dbConnectionPromise = mongoose.connect(mongoUri);
     }
 
     await dbConnectionPromise;
@@ -125,18 +131,6 @@ app.get("/", async (req, res) => {
   res.render("home", { todos });
 });
 
-app.get("/create", async (req, res) => {
-  const todo = {
-    title: req.body.title,
-    description: "somedescription....",
-  };
-
-  await Todo.create(todo);
-  res.json("todo created");
-}); 
-
-
-
 // 2. Create
 app.post("/todo", async (req, res) => {
   await Todo.create({
@@ -169,6 +163,14 @@ app.delete("/todo/:id", async (req, res) => {
     console.error(err);
     res.status(500).json({ success: false });
   }
+});
+
+app.use((error, req, res, next) => {
+  console.error("Request error:", error);
+  if (res.headersSent) {
+    return next(error);
+  }
+  res.status(500).send("Internal server error");
 });
 
 export default app;
