@@ -33,12 +33,14 @@
         <div class="todo-container" id="todoContainer">
             <% todos.forEach(t => { %>
             <div class="todo"
+                 data-id="<%= t._id %>"
                  data-title="<%= t.title %>"
-                 data-description="<%= t.description %>">
+                 data-description="<%= t.description %>"
+                 data-date="<%= t.date %>">
                 <h3><%= t.title %></h3>
                 <p><%= t.description %></p>
                 <p><%= t.date %></p>
-                <button onclick='update(<%- JSON.stringify(t) %>)'>Edit</button>
+                <button type="button" class="edit-button">Edit</button>
                 <button onclick="remove('<%= t._id %>')">Remove</button>
             </div>
             <% }) %>
@@ -52,23 +54,56 @@
         const updateTodoContainer = document.querySelector(".update-todo");
 
         function update({_id, title, description, date}) {
-            console.log(_id, title, description, date);
-            const formHtml = `
-                <form action="/todo/${_id}" method="post">
-                    <input type="text" name="title" value="${title}" placeholder="title">
-                    <textarea type="text" name="description" placeholder="description" rows="5" cols="40">${description}</textarea>
-                    <p>${date}</p>
-                    <input type="submit" value="Update">
-                </form>
-                <button onclick="closeUpdateBox()">Close</button>
-                `;
-            updateTodoContainer.innerHTML = formHtml;
+            const form = document.createElement("form");
+            form.action = `/todo/${_id}`;
+            form.method = "post";
+
+            const titleInput = document.createElement("input");
+            titleInput.type = "text";
+            titleInput.name = "title";
+            titleInput.value = title;
+            titleInput.placeholder = "title";
+
+            const descriptionInput = document.createElement("textarea");
+            descriptionInput.name = "description";
+            descriptionInput.placeholder = "description";
+            descriptionInput.rows = 5;
+            descriptionInput.cols = 40;
+            descriptionInput.value = description;
+
+            const dateText = document.createElement("p");
+            dateText.textContent = date;
+
+            const submitInput = document.createElement("input");
+            submitInput.type = "submit";
+            submitInput.value = "Update";
+
+            form.append(titleInput, descriptionInput, dateText, submitInput);
+
+            const closeButton = document.createElement("button");
+            closeButton.type = "button";
+            closeButton.textContent = "Close";
+            closeButton.addEventListener("click", closeUpdateBox);
+
+            updateTodoContainer.replaceChildren(form, closeButton);
             updateTodoContainer.style.display = "flex";
         }
 
         function closeUpdateBox() {
             updateTodoContainer.style.display = "none";
         }
+
+        document.querySelectorAll(".edit-button").forEach(function (button) {
+            button.addEventListener("click", function () {
+                const todo = button.closest(".todo").dataset;
+                update({
+                    _id: todo.id,
+                    title: todo.title,
+                    description: todo.description,
+                    date: todo.date
+                });
+            });
+        });
 
         async function remove(id) {
             const res = await fetch(`/todo/${id}`, {
