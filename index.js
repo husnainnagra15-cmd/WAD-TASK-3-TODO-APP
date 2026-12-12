@@ -1,3 +1,5 @@
+import path from "path";
+import { fileURLToPath } from "url";
 import express from "express";
 import dotenv from "dotenv/config";
 import mongoose from "mongoose";
@@ -9,7 +11,12 @@ const app = express();
 app.set("view engine", "ejs");
 
 // Serve static files from the "public" directory
-app.use(express.static("public"));
+// Get the current directory
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Serve static files
+app.use(express.static(path.join(__dirname, "public")));
 app.use(express.urlencoded({ extended: true }));
 
 let dbConnectionPromise;
